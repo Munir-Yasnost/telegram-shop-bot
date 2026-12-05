@@ -1,7 +1,30 @@
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Virtual environment
 .venv/
-__pycache__/
-*.рус
-bot.db
-bot.db-wal
-bot.db-shm
+venv/
+
+# Python cache
+pycache/
+*.pyc
+
+# SQLite databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
