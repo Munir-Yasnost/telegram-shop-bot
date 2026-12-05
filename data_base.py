@@ -24,7 +24,9 @@ async def init_db():
                 phone TEXT NOT NULL,
                 address TEXT NOT NULL,
                 total_price INTEGER NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                status TEXT NOT NULL DEFAULT 'new'
+
             )
         """)
 
