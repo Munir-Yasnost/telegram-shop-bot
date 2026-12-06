@@ -26,7 +26,6 @@ async def init_db():
                 total_price INTEGER NOT NULL,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 status TEXT NOT NULL DEFAULT 'new'
-
             )
         """)
 
@@ -223,7 +222,7 @@ async def get_order_details(user_id, order_id):
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             """
-            SELECT o.id, o.created_at, o.total_price, oi.product_id, oi.quantity, oi.price 
+            SELECT o.id, o.created_at, o.total_price, o.status, oi.product_id, oi.quantity, oi.price 
             FROM orders AS o
             JOIN order_items AS oi
                 ON o.id = oi.order_id

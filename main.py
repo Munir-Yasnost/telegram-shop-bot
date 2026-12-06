@@ -49,6 +49,16 @@ PRODUCTS = {
 }
 
 
+ORDER_STATUSES = {
+    'new':'🆕 Новый заказ',
+    'confirmed':'✅ Подтверждён',
+    'processing':'📦 Собирается',
+    'shipping':'🚚 Передан в доставку',
+    'delivered':'🏁 Доставлен',
+    'cancelled':'❌ Отменён'
+}
+
+
 # КЛАВИАТУРА "НАЗАД"
 def back_keyboard():
 
@@ -595,13 +605,14 @@ async def show_order_details(callback:CallbackQuery):
     order_id = details[0][0]
     created_at = details[0][1]
     total = details[0][2]
+    status = details[0][3]
 
-    text = f'📦 <b>Заказ №{order_id}</b> \n📅 Оформлен: {created_at}\n\n'.replace(',','.')
+    text = f'📦 <b>Заказ №{order_id}</b> \n📅 Оформлен: {created_at} \nСтатус: {ORDER_STATUSES.get(status, 'Статус уточняется')} \n\n'.replace(',','.')
     text += f'<b>───────────────────────</b>\n'
     text += f'<b>🛒 Товары</b>\n'
     total_quantity = 0
 
-    for _, _, _, product_id, quantity, price in details:
+    for _, _, _, _, product_id, quantity, price in details:
         name = PRODUCTS[product_id]['name']
         emoji = PRODUCTS[product_id]['emoji']
         total_quantity += quantity
