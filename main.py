@@ -268,6 +268,27 @@ def back_to_orders_keyboard():
     return builder.as_markup()
 
 
+def admin_keyboard():
+    builder = InlineKeyboardBuilder()
+
+    builder.button(
+        text = '📋 Все заказы',
+        callback_data = 'admin:orders'
+    )
+
+    builder.button(
+        text = '🆕 Новый заказ',
+        callback_data = 'admin:new_orders'
+    )
+
+    builder.button(
+        text = '◀️ Главное меню',
+        callback_data = 'back'
+    )
+    builder.adjust(1, 1, 1)
+
+    return builder.as_markup()
+
 
 # ОБРАБАТЫВЕМ ВЫВЕДЕНИЕ МЕНЮ
 @dp.message(CommandStart())
@@ -651,10 +672,16 @@ async def admin_check(message:Message):
 
     user_id = message.from_user.id
     if user_id == ADMIN_ID:
-        await message.answer('🔐 Добро пожаловать в административную панель!')
+        await message.answer(
+            '🔐 Добро пожаловать в \nадминистративную панель!',
+            reply_markup = admin_keyboard()
+            )
 
     else:
-        await message.answer('⛔ Доступ запрещён.')
+        await message.answer(
+            '⛔ Доступ запрещён.',
+            reply_markup = back_keyboard()
+            )
 
 
 
