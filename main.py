@@ -293,10 +293,10 @@ def admin_keyboard():
 def admin_orders_keyboard(all_orders):
     builder = InlineKeyboardBuilder()
 
-    for id, _, name, total_price, _, status in all_orders:
+    for order_id, _, name, total_price, _, status in all_orders:
         builder.row(
             InlineKeyboardButton(
-                text = f'№{id} | {name} | {total_price:,} ₽ | {ORDER_STATUSES.get(status, 'Статус уточняется')}'.replace(',', ' '),
+                text = f'№{order_id} | {name} | {total_price:,} ₽ | {ORDER_STATUSES.get(status, 'Статус уточняется')}'.replace(',', ' '),
                 callback_data = f'admin:order:{id}'
             )
         )
@@ -705,7 +705,7 @@ async def admin_check(message:Message):
 
 
 @dp.callback_query(F.data == "admin")
-async def admin_check(callback:CallbackQuery):
+async def admin_check_data(callback:CallbackQuery):
 
     user_id = callback.from_user.id
 
@@ -720,7 +720,7 @@ async def admin_check(callback:CallbackQuery):
             '⛔ Доступ запрещён.',
             reply_markup = back_keyboard()
             )
-    callback.answer()
+    await callback.answer()
 
 
 @dp.callback_query(F.data.startswith('admin:orders:'))
