@@ -233,3 +233,19 @@ async def get_order_details(user_id, order_id):
             rows = await cursor.fetchall()
 
         return rows
+
+async def update_order_status(order_id, status):
+    if status == ['new', 'confirmed', 'processing', 'shipping', 'delivered', 'cancelled']:
+        async with aiosqlite.connect(DB_PATH) as db:
+            await db.execute(
+                """
+                UPDATE orders SET status = status
+                WHERE order_id = ? 
+                """,
+                (order_id)
+            )
+            await db.commit()
+            return True
+                
+    else: 
+        return False
