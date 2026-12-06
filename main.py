@@ -17,6 +17,9 @@ from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, del
 load_dotenv()
 
 TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = os.getenv("ADMIN_ID")
+
+ADMIN_ID = int(ADMIN_ID)
 
 dp = Dispatcher()
 
@@ -393,6 +396,7 @@ async def show_cart(callback:CallbackQuery):
     await callback.answer()
 
 
+# ОБРАБАТЫВАЕМ УВЕЛИЧЕНИЕ ТОВАРА В КОРЗИНЕ
 @dp.callback_query(F.data.startswith('cart:plus:'))
 async def increase_quantity(callback:CallbackQuery):
 
@@ -409,6 +413,7 @@ async def increase_quantity(callback:CallbackQuery):
     await callback.answer()
 
 
+# ОБРАБАТЫВАЕМ УМЕНЬШЕНИЕ ТОВАРА В КОРЗИНЕ 
 @dp.callback_query(F.data.startswith('cart:minus:'))
 async def decrease_quantity(callback:CallbackQuery):
 
@@ -441,6 +446,7 @@ async def decrease_quantity(callback:CallbackQuery):
     await callback.answer()
 
 
+# ОБРАБАТЫВЕМ УДАЛЕНИЕ ТОВАРА В КОРЗИНЕ
 @dp.callback_query(F.data.startswith('cart:delete:'))
 async def delete_product(callback:CallbackQuery):
 
@@ -473,6 +479,7 @@ async def delete_product(callback:CallbackQuery):
     await callback.answer()
 
 
+# ОБРАБАТЫВАЕМ ОФОРМЛЕНИЕ ЗАКАЗА 
 @dp.message(Command('order'))
 async def start_order(message:Message, state:FSMContext):
 
@@ -480,6 +487,7 @@ async def start_order(message:Message, state:FSMContext):
     await message.answer('Как вас зовут?')
 
 
+# ПОЛУЧАЕМ ИМЯ ПОЛЬЗОВАТЕЛЯ 
 @dp.message(OrderForm.name)
 async def get_name(message:Message, state:FSMContext):
 
@@ -490,6 +498,7 @@ async def get_name(message:Message, state:FSMContext):
     await message.answer('Введите номер телефона')
 
 
+# ПОЛУЧАЕМ НОМЕР ТЕЛЕФОНА ПОЛЬЗОВАТЕЛЯ 
 @dp.message(OrderForm.phone)
 async def get_phone(message:Message, state:FSMContext):
 
@@ -500,6 +509,7 @@ async def get_phone(message:Message, state:FSMContext):
     await message.answer('Укажите адрес доставки')
 
 
+# ПОЛУЧАЕМ АДРЕС ПОЛЬЗОВАТЕЛЯ
 @dp.message(OrderForm.address)
 async def get_address(message:Message, state:FSMContext):
 
@@ -524,6 +534,7 @@ async def get_address(message:Message, state:FSMContext):
         )
 
 
+# ОФОРМЛЯЕМ ЗАКАЗ
 @dp.callback_query(OrderForm.confirm, F.data == 'order:confirm')
 async def confrirm_order(callback:CallbackQuery, state:FSMContext):
 
@@ -556,6 +567,7 @@ async def confrirm_order(callback:CallbackQuery, state:FSMContext):
     await callback.answer()
 
 
+# ОТМЕНЯЕМ ЗАКАЗ
 @dp.callback_query(OrderForm.confirm, F.data == 'order:cancel')
 async def cancel_order(callback:CallbackQuery, state:FSMContext):
 
@@ -567,6 +579,7 @@ async def cancel_order(callback:CallbackQuery, state:FSMContext):
     await callback.answer()
 
 
+# СПИСОК ЗАКАЗОВ
 @dp.callback_query(F.data == 'orders')
 async def show_orders(callback:CallbackQuery):
 
@@ -587,6 +600,7 @@ async def show_orders(callback:CallbackQuery):
     await callback.answer()
 
 
+# ПОКАЗЫВАЕТ ДЕТАЛИ ЗАКАЗА
 @dp.callback_query(F.data.startswith('order:view:'))
 async def show_order_details(callback:CallbackQuery):
 
@@ -629,6 +643,19 @@ async def show_order_details(callback:CallbackQuery):
         parse_mode = 'HTML'
     )
     await callback.answer()
+
+
+# ПРОВЕРКА ДОСТУПА К ПАНЕЛИ АДМИНА 
+@dp.message(Command('admin'))
+async def admin_check(message:Message):
+
+    user_id = message.from_user.id
+    if user_id == ADMIN_ID:
+        await message.answer('🔐 Добро пожаловать в административную панель!')
+
+    else:
+        await message.answer('⛔ Доступ запрещён.')
+
 
 
 # ОБРАБАТЫВАЕМ "back"
