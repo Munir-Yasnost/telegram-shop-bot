@@ -12,7 +12,7 @@ from aiogram.fsm.context import FSMContext
 
 from html import escape
 
-from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, delete_cart_items, create_order, get_user_orders, get_order_details
+from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, delete_cart_items, create_order, get_user_orders, get_order_details, update_order_status, get_all_orders
 
 load_dotenv()
 
@@ -273,12 +273,12 @@ def admin_keyboard():
 
     builder.button(
         text = '📋 Все заказы',
-        callback_data = 'admin:orders'
+        callback_data = 'admin:orders:'
     )
 
     builder.button(
-        text = '🆕 Новый заказ',
-        callback_data = 'admin:new_orders'
+        text = '🆕 Новые заказы',
+        callback_data = 'admin:new_orders:'
     )
 
     builder.button(
@@ -289,6 +289,25 @@ def admin_keyboard():
 
     return builder.as_markup()
 
+
+def admin_orders_keyboard(all_orders):
+    builder = InlineKeyboardBuilder()
+
+    for id, _, name, total_price, _, status in all_orders:
+        builder.row(
+            InlineKeyboardButton(
+                text = f'№{id} | {name} | {total_price:,} ₽ | {ORDER_STATUSES.get(status, 'Статус уточняется')}'.replace(',', ' '),
+                callback_data = f'admin:order:{id}'
+            )
+        )
+
+    builder.row(
+        InlineKeyboardButton(
+            text = '◀️ Назад',
+            callback_data = 'admin'
+        )   
+    )
+    return builder.as_markup()
 
 # ОБРАБАТЫВЕМ ВЫВЕДЕНИЕ МЕНЮ
 @dp.message(CommandStart())
@@ -671,6 +690,7 @@ async def show_order_details(callback:CallbackQuery):
 async def admin_check(message:Message):
 
     user_id = message.from_user.id
+    
     if user_id == ADMIN_ID:
         await message.answer(
             '🔐 Добро пожаловать в \nадминистративную панель!',
@@ -683,6 +703,41 @@ async def admin_check(message:Message):
             reply_markup = back_keyboard()
             )
 
+
+@dp.callback_query(F.data == "admin")
+async def admin_check(callback:CallbackQuery):
+
+    user_id = callback.from_user.id
+
+    if user_id == ADMIN_ID:
+        await callback.message.edit_text(
+            '🔐 Добро пожаловать в \nадминистративную панель!',
+            reply_markup = admin_keyboard()
+            )
+
+    else:
+        await callback.message.edit_text.answer(
+            '⛔ Доступ запрещён.',
+            reply_markup = back_keyboard()
+            )
+
+
+@dp.callback_query(F.data.startswith('admin:orders:'))
+async def show_all_orders(callback:CallbackQuery):
+
+    all_orders = await get_all_orders()
+
+    if not all_orders:
+        await callback.answer(
+            'На данный момент оформленных заказов пока нет',
+            show_alert = True
+        )
+
+    await callback.message.edit_text(
+        '📋 Все заказы',
+        reply_markup = admin_orders_keyboard(all_orders)
+    )
+    await callback.answer()
 
 
 # ОБРАБАТЫВАЕМ "back"

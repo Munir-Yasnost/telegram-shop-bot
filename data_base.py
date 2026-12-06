@@ -57,7 +57,6 @@ async def add_cart_item(user_id, product_id):
         await db.commit()
 
 
-
 async def get_cart(user_id):
     async with aiosqlite.connect(DB_PATH) as db:
 
@@ -67,7 +66,6 @@ async def get_cart(user_id):
         ) as cursor:
             rows = await cursor.fetchall()
     return dict(rows)
-
 
 
 async def decrease_cart_items(user_id, product_id):
@@ -104,7 +102,6 @@ async def decrease_cart_items(user_id, product_id):
         return True
 
 
-
 async def delete_cart_items(user_id, product_id):
     async with aiosqlite.connect(DB_PATH) as db:
 
@@ -128,7 +125,6 @@ async def delete_cart_items(user_id, product_id):
             
         await db.commit()
         return True
-
 
 
 async def create_order(user_id, name, phone, address, products):
@@ -201,7 +197,6 @@ async def create_order(user_id, name, phone, address, products):
             raise
 
 
-
 async def get_user_orders(user_id):
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
@@ -234,6 +229,7 @@ async def get_order_details(user_id, order_id):
 
         return rows
 
+
 async def update_order_status(order_id, status):
     if status in ['new', 'confirmed', 'processing', 'shipping', 'delivered', 'cancelled']:
         async with aiosqlite.connect(DB_PATH) as db:
@@ -254,3 +250,15 @@ async def update_order_status(order_id, status):
                     return False
     else: 
         return False
+
+async def get_all_orders():
+    async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute(
+            """
+            SELECT id, user_id, name, total_price, created_at, status 
+            FROM orders
+            ORDER BY id DESC
+            """
+        ) as cursor:
+            rows = await cursor.fetchall()
+    return rows
