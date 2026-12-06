@@ -690,7 +690,7 @@ async def show_order_details(callback:CallbackQuery):
 async def admin_check(message:Message):
 
     user_id = message.from_user.id
-    
+
     if user_id == ADMIN_ID:
         await message.answer(
             '🔐 Добро пожаловать в \nадминистративную панель!',
@@ -716,28 +716,40 @@ async def admin_check(callback:CallbackQuery):
             )
 
     else:
-        await callback.message.edit_text.answer(
+        await callback.message.edit_text(
             '⛔ Доступ запрещён.',
             reply_markup = back_keyboard()
             )
+    callback.answer()
 
 
 @dp.callback_query(F.data.startswith('admin:orders:'))
 async def show_all_orders(callback:CallbackQuery):
 
-    all_orders = await get_all_orders()
+    user_id = callback.from_user.id
 
-    if not all_orders:
-        await callback.answer(
-            'На данный момент оформленных заказов пока нет',
-            show_alert = True
+    if user_id == ADMIN_ID:
+        all_orders = await get_all_orders()
+
+        if not all_orders:
+            await callback.answer(
+                'На данный момент оформленных заказов пока нет',
+                show_alert = True
+            )
+            return
+
+        await callback.message.edit_text(
+            '📋 Все заказы',
+            reply_markup = admin_orders_keyboard(all_orders)
         )
+        await callback.answer()
 
-    await callback.message.edit_text(
-        '📋 Все заказы',
-        reply_markup = admin_orders_keyboard(all_orders)
-    )
-    await callback.answer()
+    else:
+        await callback.message.edit_text(
+            '⛔ Доступ запрещён.',
+            reply_markup = back_keyboard()
+        )
+        await callback.answer()
 
 
 # ОБРАБАТЫВАЕМ "back"
