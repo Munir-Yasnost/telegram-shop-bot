@@ -12,7 +12,7 @@ from aiogram.fsm.context import FSMContext
 
 from html import escape
 
-from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, delete_cart_items, create_order, get_user_orders, get_order_details, update_order_status, get_all_orders
+from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, delete_cart_items, create_order, get_user_orders, get_order_details, update_order_status, get_all_orders, get_admin_order_details
 
 load_dotenv()
 
@@ -28,6 +28,7 @@ class OrderForm(StatesGroup):
     phone = State()
     address = State()
     confirm = State()
+
 
 
 PRODUCTS = {
@@ -52,6 +53,7 @@ PRODUCTS = {
 }
 
 
+
 ORDER_STATUSES = {
     'new':'🆕 Новый заказ',
     'confirmed':'✅ Подтверждён',
@@ -60,6 +62,7 @@ ORDER_STATUSES = {
     'delivered':'🏁 Доставлен',
     'cancelled':'❌ Отменён'
 }
+
 
 
 # КЛАВИАТУРА "НАЗАД"
@@ -76,6 +79,7 @@ def back_keyboard():
         ]
     )
     return back_keyboard
+
 
 
 # КЛАВИАТУРА МЕНЮ
@@ -103,6 +107,7 @@ def main_keyboard():
     return builder.as_markup()
 
 
+
 # КЛАВИАТУРА "К каталогу"
 def back_catalog_keyboard():
     builder = InlineKeyboardBuilder()
@@ -115,6 +120,7 @@ def back_catalog_keyboard():
     builder.adjust(1)
 
     return builder.as_markup()
+
 
 
 # КЛАВИАТУРА КАТАЛОГА
@@ -137,6 +143,7 @@ def catalog_keyboard():
     return builder.as_markup()
 
 
+
 # КЛАВИАТУРА ОПИСАНИЯ ТОВАРА
 def product_keyboard(product_id):
     builder = InlineKeyboardBuilder()
@@ -154,6 +161,7 @@ def product_keyboard(product_id):
     builder.adjust(1)
 
     return builder.as_markup()
+
 
 
 def cart_keyboard(cart):
@@ -201,6 +209,7 @@ def cart_keyboard(cart):
     return builder.as_markup()
 
 
+
 def cart_text(cart):
     total = 0
     text = '🛒 Моя корзина:\n'
@@ -219,6 +228,7 @@ def cart_text(cart):
     return text
 
 
+
 def order_confirm_keyboard():
     builder = InlineKeyboardBuilder()
 
@@ -234,6 +244,7 @@ def order_confirm_keyboard():
 
     builder.adjust(2)
     return builder.as_markup()
+
 
 
 def orders_keyboard(orders):
@@ -268,6 +279,7 @@ def back_to_orders_keyboard():
     return builder.as_markup()
 
 
+
 def admin_keyboard():
     builder = InlineKeyboardBuilder()
 
@@ -290,6 +302,7 @@ def admin_keyboard():
     return builder.as_markup()
 
 
+
 def admin_orders_keyboard(all_orders):
     builder = InlineKeyboardBuilder()
 
@@ -297,7 +310,7 @@ def admin_orders_keyboard(all_orders):
         builder.row(
             InlineKeyboardButton(
                 text = f'№{order_id} | {name} | {total_price:,} ₽ | {ORDER_STATUSES.get(status, 'Статус уточняется')}'.replace(',', ' '),
-                callback_data = f'admin:order:{id}'
+                callback_data = f'admin:order:{order_id}'
             )
         )
 
@@ -306,6 +319,17 @@ def admin_orders_keyboard(all_orders):
             text = '◀️ Назад',
             callback_data = 'admin'
         )   
+    )
+    return builder.as_markup()
+
+def admin_back_button():
+    builder = InlineKeyboardBuilder()
+
+    builder.row(
+        InlineKeyboardButton(
+            text = '◀️ В админ панель',
+            callback_data = 'admin'
+        )
     )
     return builder.as_markup()
 
@@ -333,6 +357,7 @@ async def help_button(callback:CallbackQuery):
     await callback.answer()
 
 
+
 # ОБРАБАТЫВАЕМ ВЫВЕДЕНИЕ ОПИСАНИЯ БОТА
 @dp.callback_query(F.data == 'about')
 async def about_button(callback:CallbackQuery):
@@ -342,6 +367,7 @@ async def about_button(callback:CallbackQuery):
         reply_markup = back_keyboard()
     )
     await callback.answer()
+
 
 
 # ОБРАБАТЫВАЕМ ВЫВЕДЕНИЕ КОНТАКТОВ
@@ -355,6 +381,7 @@ async def contacts_button(callback:CallbackQuery):
     await callback.answer()
 
 
+
 # ОБРАБАТЫВЕАМ ОТКРЫТИЕ КАТАЛОГА
 @dp.callback_query(F.data == 'catalog')
 async def catalog_button(callback:CallbackQuery):
@@ -364,6 +391,7 @@ async def catalog_button(callback:CallbackQuery):
         reply_markup = catalog_keyboard()
     )
     await callback.answer()
+
 
 
 # ОБРАБАТЫВАЕМ ВЫВЕДЕНИЕ ОПИСАНИЯ ТОВАРА
@@ -391,6 +419,7 @@ async def catalog_buttons(callback:CallbackQuery):
     await callback.answer()
 
 
+
 # ОБРАБАТЫВАЕМ ДОБАВЛЕНИЕ В КОРЗИНУ
 @dp.callback_query(F.data.startswith('add:'))
 async def add_to_cart(callback:CallbackQuery):
@@ -415,6 +444,7 @@ async def add_to_cart(callback:CallbackQuery):
     )
 
 
+
 # ОБРАБАТЫВАЕМ КОРЗИНУ
 @dp.callback_query(F.data == 'cart')
 async def show_cart(callback:CallbackQuery):
@@ -436,6 +466,7 @@ async def show_cart(callback:CallbackQuery):
     await callback.answer()
 
 
+
 # ОБРАБАТЫВАЕМ УВЕЛИЧЕНИЕ ТОВАРА В КОРЗИНЕ
 @dp.callback_query(F.data.startswith('cart:plus:'))
 async def increase_quantity(callback:CallbackQuery):
@@ -451,6 +482,7 @@ async def increase_quantity(callback:CallbackQuery):
         reply_markup = cart_keyboard(cart)
     )
     await callback.answer()
+
 
 
 # ОБРАБАТЫВАЕМ УМЕНЬШЕНИЕ ТОВАРА В КОРЗИНЕ 
@@ -486,6 +518,7 @@ async def decrease_quantity(callback:CallbackQuery):
     await callback.answer()
 
 
+
 # ОБРАБАТЫВЕМ УДАЛЕНИЕ ТОВАРА В КОРЗИНЕ
 @dp.callback_query(F.data.startswith('cart:delete:'))
 async def delete_product(callback:CallbackQuery):
@@ -519,12 +552,14 @@ async def delete_product(callback:CallbackQuery):
     await callback.answer()
 
 
+
 # ОБРАБАТЫВАЕМ ОФОРМЛЕНИЕ ЗАКАЗА 
 @dp.message(Command('order'))
 async def start_order(message:Message, state:FSMContext):
 
     await state.set_state(OrderForm.name)
     await message.answer('Как вас зовут?')
+
 
 
 # ПОЛУЧАЕМ ИМЯ ПОЛЬЗОВАТЕЛЯ 
@@ -538,6 +573,7 @@ async def get_name(message:Message, state:FSMContext):
     await message.answer('Введите номер телефона')
 
 
+
 # ПОЛУЧАЕМ НОМЕР ТЕЛЕФОНА ПОЛЬЗОВАТЕЛЯ 
 @dp.message(OrderForm.phone)
 async def get_phone(message:Message, state:FSMContext):
@@ -547,6 +583,7 @@ async def get_phone(message:Message, state:FSMContext):
 
     await state.set_state(OrderForm.address)
     await message.answer('Укажите адрес доставки')
+
 
 
 # ПОЛУЧАЕМ АДРЕС ПОЛЬЗОВАТЕЛЯ
@@ -572,6 +609,7 @@ async def get_address(message:Message, state:FSMContext):
         parse_mode="HTML",
         reply_markup = order_confirm_keyboard()
         )
+
 
 
 # ОФОРМЛЯЕМ ЗАКАЗ
@@ -607,6 +645,7 @@ async def confrirm_order(callback:CallbackQuery, state:FSMContext):
     await callback.answer()
 
 
+
 # ОТМЕНЯЕМ ЗАКАЗ
 @dp.callback_query(OrderForm.confirm, F.data == 'order:cancel')
 async def cancel_order(callback:CallbackQuery, state:FSMContext):
@@ -617,6 +656,7 @@ async def cancel_order(callback:CallbackQuery, state:FSMContext):
     )
     await state.clear()
     await callback.answer()
+
 
 
 # СПИСОК ЗАКАЗОВ
@@ -638,6 +678,7 @@ async def show_orders(callback:CallbackQuery):
         reply_markup = orders_keyboard(orders)
     )
     await callback.answer()
+
 
 
 # ПОКАЗЫВАЕТ ДЕТАЛИ ЗАКАЗА
@@ -704,6 +745,7 @@ async def admin_check(message:Message):
             )
 
 
+
 @dp.callback_query(F.data == "admin")
 async def admin_check_data(callback:CallbackQuery):
 
@@ -721,6 +763,7 @@ async def admin_check_data(callback:CallbackQuery):
             reply_markup = back_keyboard()
             )
     await callback.answer()
+
 
 
 @dp.callback_query(F.data.startswith('admin:orders:'))
@@ -750,6 +793,60 @@ async def show_all_orders(callback:CallbackQuery):
             reply_markup = back_keyboard()
         )
         await callback.answer()
+
+
+@dp.callback_query(F.data.startswith('admin:order:'))
+async def get_order_details(callback:CallbackQuery):
+
+    user_id = callback.from_user.id
+    order_id = callback.data.split(':')[2]
+
+    if user_id == ADMIN_ID:
+
+        details = await get_admin_order_details(order_id)
+
+        if not details:
+            callback.answer(
+                '❌ Заказ не найден',
+                show_alert = True
+            )
+
+        print(details)
+
+        order_id = details[0][0]
+        username = details[0][1]
+        user_id = details[0][2]
+        phone = details[0][3]
+        address = details[0][4]
+        created_at = details[0][5]
+        status = details[0][6]
+        total_price = details[0][7]
+
+        text = f'Заказ №{order_id} \nКлиент: {username} \nID: {user_id} \nТелефон {phone} \nАдрес: {address} \nДата: {created_at} \nСтатус заказа: {ORDER_STATUSES.get(status, 'Статус уточняется')} \n\n'
+        text += '───────────────────────\n'
+        text += 'Товары:\n'
+
+        for _, _, _, _, _, _, _, _, product_id, quantity, price in details:
+            name = PRODUCTS[product_id]['name']
+            emoji = PRODUCTS[product_id]['emoji']
+
+            text += f'\n{emoji} {name} × {quantity} шт. — {price:,} ₽\n'.replace(',',' ')
+
+        text += '───────────────────────\n'
+        text += f'Итого: {total_price:,} ₽'.replace(',',' ')
+
+        await callback.message.edit_text(
+            text,
+            reply_markup = admin_back_button()
+        )
+        await callback.answer()
+
+    else:
+        await callback.message.edit_text(
+            '⛔ Доступ запрещён.',
+            reply_markup = back_keyboard()
+            )
+    await callback.answer()
 
 
 # ОБРАБАТЫВАЕМ "back"
