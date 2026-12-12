@@ -368,12 +368,18 @@ def admin_order_status_keyboard(order_id):
                 callback_data = f'admin:status:{order_id}:{status}'
             )
         )
+
+    builder.row(
+        InlineKeyboardButton(
+            text = 'Вернуться к заказу',
+            callback_data = f'admin:order:{order_id}'
+        )
+    )
     return builder.as_markup()
 
 
-async def show_order_details_dry(callback, order_id):
 
-    user_id = callback.from_user.id
+async def render_admin_order_details(callback, order_id):
 
     details = await get_admin_order_details(order_id)
 
@@ -410,6 +416,7 @@ async def show_order_details_dry(callback, order_id):
         reply_markup = admin_back_to_orders(order_id)
     )
     await callback.answer()
+
 
 
 # ОБРАБАТЫВЕМ ВЫВЕДЕНИЕ МЕНЮ
@@ -885,7 +892,7 @@ async def show_admin_order_details(callback:CallbackQuery):
 
     if user_id == ADMIN_ID:
 
-        await show_order_details_dry(callback, order_id)
+        await render_admin_order_details(callback, order_id)
 
     else:
         await callback.message.edit_text(
@@ -917,6 +924,7 @@ async def admin_order_statuses(callback:CallbackQuery):
         await callback.answer()
 
 
+
 @dp.callback_query(F.data.startswith('admin:status:'))
 async def admin_update_order_status(callback:CallbackQuery):
 
@@ -925,24 +933,21 @@ async def admin_update_order_status(callback:CallbackQuery):
     user_id = callback.from_user.id
 
     if user_id == ADMIN_ID:
-        succes = await update_order_status(order_id, status)
+        success = await update_order_status(order_id, status)
 
-        if succes:
+        if success:
             await callback.answer(
                 '✅ Статус заказа успешно обновлён!',
                 show_alert = True
             )
-            await callback.answer()
+            await render_admin_order_details(callback, order_id)
 
 
-        if not succes:
+        if not success:
             await callback.answer(
                 '❌ Не удалось обновить статус заказа',
                 show_alert = True
             )
-            await callback.answer()
-
-        await show_order_details_dry(callback, order_id)
 
     else:
         await callback.message.edit_text(
@@ -950,6 +955,7 @@ async def admin_update_order_status(callback:CallbackQuery):
             reply_markup = back_keyboard()
             )
         await callback.answer()       
+
 
 
 # ОБРАБАТЫВАЕМ "back"
@@ -961,6 +967,7 @@ async def back_button(callback:CallbackQuery):
         reply_markup = main_keyboard()
     )
     await callback.answer()
+
 
 
 # ЗАПУСКАЕМ БОТА
