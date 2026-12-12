@@ -338,14 +338,78 @@ def admin_back_button():
 
 
 
-def admin_back_to_spisok():
+def admin_back_to_orders(order_id):
     builder = InlineKeyboardBuilder()
 
-    builder.button(
-        text = 'К списку заказов',
-        callback_data = 'admin:orders:'
+    builder.row(
+        InlineKeyboardButton(
+            text = '✏️ Изменить статус',
+            callback_data = f'admin:update_status:{order_id}'
+        )
     )
 
+    builder.row(
+        InlineKeyboardButton(
+            text = 'К списку заказов',
+            callback_data = 'admin:orders:'
+        )
+    )
+    return builder.as_markup()
+
+
+
+def admin_order_status_keyboard(order_id):
+    builder = InlineKeyboardBuilder()
+
+    for status in ORDER_STATUSES:
+        builder.row(
+            InlineKeyboardButton(
+                text = ORDER_STATUSES.get(status, 'Статус'),
+                callback_data = f'admin:status:{order_id}:{status}'
+            )
+        )
+    return builder.as_markup()
+
+
+async def show_order_details_dry(callback, order_id):
+
+    user_id = callback.from_user.id
+
+    details = await get_admin_order_details(order_id)
+
+    if not details:
+        await callback.answer(
+            '❌ Заказ не найден',
+            show_alert = True
+        )
+        return
+
+    order_id = details[0][0]
+    username = details[0][1]
+    user_id = details[0][2]
+    phone = details[0][3]
+    address = details[0][4]
+    created_at = details[0][5]
+    status = details[0][6]
+    total_price = details[0][7]
+
+    text = f'Заказ №{order_id} \nКлиент: {username} \nID: {user_id} \nТелефон {phone} \nАдрес: {address} \nДата: {created_at} \nСтатус заказа: {ORDER_STATUSES.get(status, 'Статус уточняется')} \n\n'
+    text += '───────────────────────\n'
+    text += 'Товары:\n'
+
+    for _, _, _, _, _, _, _, _, product_id, quantity, price in details:
+        name = PRODUCTS[product_id]['name']
+        emoji = PRODUCTS[product_id]['emoji']
+        text += f'\n{emoji} {name} × {quantity} шт. — {price:,} ₽\n'.replace(',',' ')
+
+    text += '───────────────────────\n'
+    text += f'Итого: {total_price:,} ₽'.replace(',',' ')
+
+    await callback.message.edit_text(
+        text,
+        reply_markup = admin_back_to_orders(order_id)
+    )
+    await callback.answer()
 
 
 # ОБРАБАТЫВЕМ ВЫВЕДЕНИЕ МЕНЮ
@@ -818,42 +882,30 @@ async def show_admin_order_details(callback:CallbackQuery):
     user_id = callback.from_user.id
     order_id = callback.data.split(':')[2]
 
+
     if user_id == ADMIN_ID:
 
-        details = await get_admin_order_details(order_id)
+        await show_order_details_dry(callback, order_id)
 
-        if not details:
-            await callback.answer(
-                '❌ Заказ не найден',
-                show_alert = True
-            )
-            return
-
-        order_id = details[0][0]
-        username = details[0][1]
-        user_id = details[0][2]
-        phone = details[0][3]
-        address = details[0][4]
-        created_at = details[0][5]
-        status = details[0][6]
-        total_price = details[0][7]
-
-        text = f'Заказ №{order_id} \nКлиент: {username} \nID: {user_id} \nТелефон {phone} \nАдрес: {address} \nДата: {created_at} \nСтатус заказа: {ORDER_STATUSES.get(status, 'Статус уточняется')} \n\n'
-        text += '───────────────────────\n'
-        text += 'Товары:\n'
-
-        for _, _, _, _, _, _, _, _, product_id, quantity, price in details:
-            name = PRODUCTS[product_id]['name']
-            emoji = PRODUCTS[product_id]['emoji']
-
-            text += f'\n{emoji} {name} × {quantity} шт. — {price:,} ₽\n'.replace(',',' ')
-
-        text += '───────────────────────\n'
-        text += f'Итого: {total_price:,} ₽'.replace(',',' ')
-
+    else:
         await callback.message.edit_text(
-            text,
-            reply_markup = admin_back_button()
+            '⛔ Доступ запрещён.',
+            reply_markup = back_keyboard()
+            )
+        await callback.answer()
+
+
+
+@dp.callback_query(F.data.startswith("admin:update_status:"))
+async def admin_order_statuses(callback:CallbackQuery):
+
+    user_id = callback.from_user.id
+    order_id = callback.data.split(':')[2]
+
+    if user_id == ADMIN_ID:
+        await callback.message.edit_text(
+            'Выберите новый статус заказа:',
+            reply_markup = admin_order_status_keyboard(order_id)
         )
         await callback.answer()
 
@@ -864,6 +916,40 @@ async def show_admin_order_details(callback:CallbackQuery):
             )
         await callback.answer()
 
+
+@dp.callback_query(F.data.startswith('admin:status:'))
+async def admin_update_order_status(callback:CallbackQuery):
+
+    order_id = callback.data.split(':')[2]
+    status = callback.data.split(':')[3]
+    user_id = callback.from_user.id
+
+    if user_id == ADMIN_ID:
+        succes = await update_order_status(order_id, status)
+
+        if succes:
+            await callback.answer(
+                '✅ Статус заказа успешно обновлён!',
+                show_alert = True
+            )
+            await callback.answer()
+
+
+        if not succes:
+            await callback.answer(
+                '❌ Не удалось обновить статус заказа',
+                show_alert = True
+            )
+            await callback.answer()
+
+        await show_order_details_dry(callback, order_id)
+
+    else:
+        await callback.message.edit_text(
+            '⛔ Доступ запрещён.',
+            reply_markup = back_keyboard()
+            )
+        await callback.answer()       
 
 
 # ОБРАБАТЫВАЕМ "back"
