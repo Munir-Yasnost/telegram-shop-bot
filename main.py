@@ -415,8 +415,6 @@ async def render_admin_order_details(callback, order_id):
         text,
         reply_markup = admin_back_to_orders(order_id)
     )
-    await callback.answer()
-
 
 
 # ОБРАБАТЫВЕМ ВЫВЕДЕНИЕ МЕНЮ
@@ -893,6 +891,7 @@ async def show_admin_order_details(callback:CallbackQuery):
     if user_id == ADMIN_ID:
 
         await render_admin_order_details(callback, order_id)
+        await callback.answer()
 
     else:
         await callback.message.edit_text(
@@ -936,11 +935,12 @@ async def admin_update_order_status(callback:CallbackQuery):
         success = await update_order_status(order_id, status)
 
         if success:
+            await render_admin_order_details(callback, order_id)
             await callback.answer(
                 '✅ Статус заказа успешно обновлён!',
                 show_alert = True
             )
-            await render_admin_order_details(callback, order_id)
+            
 
 
         if not success:
