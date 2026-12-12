@@ -268,6 +268,7 @@ def orders_keyboard(orders):
     return builder.as_markup()
 
 
+
 def back_to_orders_keyboard():
     builder = InlineKeyboardBuilder()
 
@@ -322,6 +323,8 @@ def admin_orders_keyboard(all_orders):
     )
     return builder.as_markup()
 
+
+
 def admin_back_button():
     builder = InlineKeyboardBuilder()
 
@@ -332,6 +335,18 @@ def admin_back_button():
         )
     )
     return builder.as_markup()
+
+
+
+def admin_back_to_spisok():
+    builder = InlineKeyboardBuilder()
+
+    builder.button(
+        text = 'К списку заказов',
+        callback_data = 'admin:orders:'
+    )
+
+
 
 # ОБРАБАТЫВЕМ ВЫВЕДЕНИЕ МЕНЮ
 @dp.message(CommandStart())
@@ -726,6 +741,7 @@ async def show_order_details(callback:CallbackQuery):
     await callback.answer()
 
 
+
 # ПРОВЕРКА ДОСТУПА К ПАНЕЛИ АДМИНА 
 @dp.message(Command('admin'))
 async def admin_check(message:Message):
@@ -795,8 +811,9 @@ async def show_all_orders(callback:CallbackQuery):
         await callback.answer()
 
 
+
 @dp.callback_query(F.data.startswith('admin:order:'))
-async def get_order_details(callback:CallbackQuery):
+async def show_admin_order_details(callback:CallbackQuery):
 
     user_id = callback.from_user.id
     order_id = callback.data.split(':')[2]
@@ -806,12 +823,11 @@ async def get_order_details(callback:CallbackQuery):
         details = await get_admin_order_details(order_id)
 
         if not details:
-            callback.answer(
+            await callback.answer(
                 '❌ Заказ не найден',
                 show_alert = True
             )
-
-        print(details)
+            return
 
         order_id = details[0][0]
         username = details[0][1]
@@ -846,7 +862,8 @@ async def get_order_details(callback:CallbackQuery):
             '⛔ Доступ запрещён.',
             reply_markup = back_keyboard()
             )
-    await callback.answer()
+        await callback.answer()
+
 
 
 # ОБРАБАТЫВАЕМ "back"

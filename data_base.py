@@ -276,8 +276,7 @@ async def get_admin_order_details(order_id):
                 ON o.id = oi.order_id
             WHERE o.id = ?
             """,
-            order_id
-
+            (order_id,)
         ) as cursor:
             rows = await cursor.fetchall()
 
