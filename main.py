@@ -960,16 +960,16 @@ async def show_all_orders(callback:CallbackQuery):
 
 
 
-@dp.callback_query(F.data.startswith('admin:order:'))
-async def show_admin_order_details(callback:CallbackQuery):
+@dp.callback_query(F.data.startswith('admin:order:new:'))
+async def show_admin_new_order_details(callback:CallbackQuery):
 
     user_id = callback.from_user.id
-    order_id = callback.data.split(':')[2]
+    order_id = callback.data.split(':')[3]
 
 
     if user_id == ADMIN_ID:
 
-        await render_admin_order_details(callback, order_id)
+        await render_admin_new_order_details(callback, order_id)
         await callback.answer()
 
     else:
@@ -981,16 +981,16 @@ async def show_admin_order_details(callback:CallbackQuery):
 
 
 
-@dp.callback_query(F.data.startswith('admin:order:new:'))
-async def show_admin_new_order_details(callback:CallbackQuery):
+@dp.callback_query(F.data.startswith('admin:order:'))
+async def show_admin_order_details(callback:CallbackQuery):
 
     user_id = callback.from_user.id
-    order_id = callback.data.split(':')[3]
+    order_id = callback.data.split(':')[2]
 
 
     if user_id == ADMIN_ID:
 
-        await render_admin_new_order_details(callback, order_id)
+        await render_admin_order_details(callback, order_id)
         await callback.answer()
 
     else:
