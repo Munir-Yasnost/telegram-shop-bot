@@ -13,6 +13,7 @@ from aiogram.fsm.context import FSMContext
 from html import escape
 
 from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, delete_cart_items, create_order, get_user_orders, get_order_details, update_order_status, get_all_orders, get_admin_order_details, get_orders_by_status
+from aiogram.exceptions import TelegramForbiddenError
 
 load_dotenv()
 
@@ -324,6 +325,7 @@ def admin_orders_keyboard(all_orders):
     return builder.as_markup()
 
 
+
 def admin_new_orders_keyboard(all_orders):
     builder = InlineKeyboardBuilder()
 
@@ -495,6 +497,22 @@ async def render_admin_order_details(callback, order_id):
         reply_markup = admin_back_to_orders(order_id)
     )
 
+
+
+async def notify_order_status(bot:Bot, order_id, status):
+
+    order = await get_admin_order_details(order_id)
+
+    if order:
+        user_id = order[0][2]
+
+        await bot.send_message(
+            chat_id = user_id,
+            text = f'🔔 Статус вашего заказа изменился! \nЗаказ №{order_id} \nНовый статус: {ORDER_STATUSES.get(status, 'Статус уточняется')}'
+        )
+
+    else:
+        return
 
 # ОБРАБАТЫВЕМ ВЫВЕДЕНИЕ МЕНЮ
 @dp.message(CommandStart())
@@ -1040,8 +1058,12 @@ async def admin_update_order_status(callback:CallbackQuery):
                 '✅ Статус заказа успешно обновлён!',
                 show_alert = True
             )
-            
+            try:
 
+                await notify_order_status(callback.bot, order_id, status)
+
+            except TelegramForbiddenError:
+                print('Пользователь заблокировал бота')
 
         if not success:
             await callback.answer(
