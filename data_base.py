@@ -253,7 +253,6 @@ async def update_order_status(order_id, status):
 
 
 async def get_all_orders():
-
     async with aiosqlite.connect(DB_PATH) as db:
         async with db.execute(
             """
@@ -282,3 +281,22 @@ async def get_admin_order_details(order_id):
 
         return rows
 
+
+async def get_orders_by_status(status):
+    if status in ['new', 'confirmed', 'processing', 'shipping', 'delivered', 'cancelled']:
+        async with aiosqlite.connect(DB_PATH) as db:
+            async with db.execute(
+                """
+                SELECT id, user_id, name, total_price, created_at, status 
+                FROM orders
+                WHERE status = ?
+                ORDER BY id DESC
+                """,
+                (status,)
+            ) as cursor:
+                rows = await cursor.fetchall()
+
+            return rows
+
+    else:
+        return False

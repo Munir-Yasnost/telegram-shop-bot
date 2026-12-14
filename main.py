@@ -12,7 +12,7 @@ from aiogram.fsm.context import FSMContext
 
 from html import escape
 
-from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, delete_cart_items, create_order, get_user_orders, get_order_details, update_order_status, get_all_orders, get_admin_order_details
+from data_base import init_db, add_cart_item, get_cart, decrease_cart_items, delete_cart_items, create_order, get_user_orders, get_order_details, update_order_status, get_all_orders, get_admin_order_details, get_orders_by_status
 
 load_dotenv()
 
@@ -291,7 +291,7 @@ def admin_keyboard():
 
     builder.button(
         text = '🆕 Новые заказы',
-        callback_data = 'admin:new_orders:'
+        callback_data = 'admin:orders:new'
     )
 
     builder.button(
@@ -376,7 +376,7 @@ def admin_order_status_keyboard(order_id):
         )
     )
     return builder.as_markup()
-
+    
 
 
 async def render_admin_order_details(callback, order_id):
@@ -851,7 +851,7 @@ async def admin_check_data(callback:CallbackQuery):
 
 
 
-@dp.callback_query(F.data.startswith('admin:orders:'))
+@dp.callback_query(F.data == ('admin:orders:'))
 async def show_all_orders(callback:CallbackQuery):
 
     user_id = callback.from_user.id
@@ -955,6 +955,38 @@ async def admin_update_order_status(callback:CallbackQuery):
             reply_markup = back_keyboard()
             )
         await callback.answer()       
+
+
+
+@dp.callback_query(F.data == 'admin:orders:new')
+async def get_orders_with_new_status(callback:CallbackQuery):
+
+    user_id = callback.from_user.id
+    status = callback.data.split(':')[2]
+
+    if user_id == ADMIN_ID:
+        all_orders = await get_orders_by_status(status)
+
+        if not all_orders:
+            await callback.answer(
+                'На данный момент новых заказов пока нет',
+                show_alert = True
+            )
+            return
+
+        await callback.message.edit_text(
+            '📋 Все заказы со статусом "Новый"',
+            reply_markup = admin_orders_keyboard(all_orders)
+        )
+        await callback.answer()
+        
+
+    else:
+        await callback.message.edit_text(
+            '⛔ Доступ запрещён.',
+            reply_markup = back_keyboard()
+            )
+        await callback.answer()  
 
 
 
